@@ -3,8 +3,8 @@ name = "f1calendar"
 dynamic = ["version"]
 description = "Add your description here"
 readme = "README.md"
-# Keep compatibility with NixOS 25.11, which only has up to 3.13
-requires-python = ">=3.13,<3.14"
+# Keep compatibility with NixOS 26.05, which only has up to 3.14
+requires-python = ">=3.14,<3.15"
 dependencies = [
     "bottle",
     "icalendar",
@@ -18,6 +18,8 @@ include = ["f1cal"]
 
 [dependency-groups]
 dev = [
-    "jupyter",
-    "httpie"
+    "notebook",
+    # This doesn't seem to work in a venv on NixOS.  
+    "ipykernel",
+    "httpie",
 ]
