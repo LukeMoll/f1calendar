@@ -2,21 +2,30 @@
     Interfacing with https://github.com/sportstimes/f1 (available at https://f1calendar.com/)
 """
 
+from typing import Literal
+
 import icalendar
 
 import requests
 
 __all__ = ["get_next_grand_prix", "get_all_upcoming_grands_prix"]
 
-# This URL doesn't include Sprint races; will need to update to handle that.
-URL = "https://files-f1.motorsportcalendars.com/f1-calendar_gp.ics"
+_Sessions_t = Literal["p1", "p2", "p3", "qualifying", "sprint", "gp"]
+def _make_url(*sessions : _Sessions_t):
+    """
+    Make an ICS url that includes the specified sessions. Defaults to just Grands Prix.
+    """
+    if len(sessions) == 0:
+        sessions = ("gp",)
+
+    return f"https://files-f1.motorsportcalendars.com/f1-calendar_{'_'.join(sessions)}.ics"
 
 
 # TODO: add cached ICS from filesystem.
 
 def fetch_ics() -> icalendar.Calendar:
     # Fetch the URL
-    res = requests.get(URL)
+    res = requests.get(_make_url("gp"))
     # Decode the ICS
 
     # TODO: check response code?
