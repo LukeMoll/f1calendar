@@ -1,11 +1,12 @@
 """
     Copied from fridgemagnet project
 """
+from math import inf
 import typing
 from PIL import Image, ImageDraw, ImageFont
 from bottle import request, response
 from io import BytesIO
-from typing import Generator
+from typing import Generator, Optional
 
 from .palettes import Inky as InkyCol, Palette
 
@@ -34,6 +35,37 @@ def break_lines(text: str, draw: ImageDraw.ImageDraw, font: ImageFont.ImageFont,
         del words[:len(line)]
         yield ' '.join(line)
 
+def fit_font(text: str, draw: ImageDraw.ImageDraw, fn_font: callable[[float], ImageFont], width:int|float=inf, height:int|float=inf):
+    if width == inf and height == inf:
+        raise ValueError("At least one of width or height must be constrained")
+
+    def _test(fontsize: int|float) -> bool:
+        fontsize = int(fontsize)
+        bb = draw.textbbox([0,0], text, fn_font(fontsize))
+        return bb[2] < width and bb[3] < height
+
+    # First find an upper bound
+    upper_bound = 10
+    while _test(upper_bound):
+        upper_bound *= 2
+
+    lower_bound = upper_bound // 2
+    assert _test(lower_bound), f"Initial lower bound of {lower_bound} was not successful"
+
+    while True:
+        candidate = (lower_bound + upper_bound) // 2
+        if candidate == lower_bound:
+            # Is this a guaranteed exit condition?
+            return lower_bound
+        if _test(candidate):
+            lower_bound = candidate
+        else:
+            upper_bound = candidate
+
+        if upper_bound - lower_bound < 2:
+            return lower_bound
+    
+    
 
 class EPaperDisplay:
     palette: type[Palette]

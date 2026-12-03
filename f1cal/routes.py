@@ -2,10 +2,11 @@ from PIL import ImageDraw
 from bottle import route, default_app
 from datetime import datetime as dt, timezone as tz
 from typing import Final
+from calendar import day_abbr as day_abbrs
 
 from .data_sources import schedule
 from .font import F1Reg, F1Bold, F1Wide
-from .pillow_helpers import serve_image_inky, EPaperDisplay, InkyCol, break_lines
+from .pillow_helpers import serve_image_inky, EPaperDisplay, InkyCol, break_lines, fit_font
 
 # import debug routes
 # from .debug_routes import app as debug_app
@@ -128,6 +129,42 @@ def countdown_inky(draw: ImageDraw, epd: EPaperDisplay):
     )
 
     draw.text([0, 0], anchor="la", text=f"{next_gp.DTSTART.year} Formula 1 World Championship", font=F1Wide(18), fill=InkyCol.WHITE.value)
+
+@route("/inky/timetable")
+@serve_image_inky
+def session_timetable(draw: ImageDraw, epd: EPaperDisplay):
+    sessions = schedule.get_sessions_for_round()
+
+    text = f"{sessions[0].DTSTART.year} {schedule.split_session_summary(sessions[0]).round}"
+    title_pt = fit_font(text, draw, F1Wide, epd.WIDTH - 32)
+    draw.rectangle([0,0, epd.WIDTH, title_pt + 32], fill=InkyCol.BLACK.value)
+
+    draw.text([16,16], text, anchor="lt", font=F1Wide(title_pt), fill=InkyCol.WHITE.value)
+
+
+    font_size = 48
+    font_normal = F1Reg(font_size)
+    font_bold = F1Bold(font_size)
+
+    # TODO: group by day
+    for i, ev in enumerate(sessions):
+        text = schedule.split_session_summary(ev).session
+
+        font = font_normal
+        fill = InkyCol.BLACK.value
+        if any(c in ev.categories for c in ["Qualifying", "Sprint", "Sprint Qualifying"]):
+            font = font_bold
+        if "Grand Prix" in ev.categories:
+            font = font_bold
+            fill = InkyCol.RED.value
+
+        draw.text([epd.WIDTH/2 -15, title_pt + 48 + i * font_size * 1.1], text, anchor="rt", font=font, fill=fill)
+
+        # TODO: convert times to local tz (set from config or get from environment)
+        text = f"{day_abbrs[ev.DTSTART.day]} {ev.DTSTART.hour:2}:{ev.DTSTART.minute:02} Z"
+
+        draw.text([epd.WIDTH/2 +15, title_pt + 48 + i * font_size * 1.1], text, anchor="lt", font=font, fill=fill)
+
 
 
 # Not annotated because it's delegated to from countdown_inky
