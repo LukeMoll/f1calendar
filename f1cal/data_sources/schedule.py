@@ -93,7 +93,7 @@ def get_remaining_grands_prix(now=_now()) -> list[icalendar.Event]:
 
     return evts
 
-def get_next_grands_prix(now=_now()) -> Optional[icalendar.Event]:
+def get_next_grand_prix(now=_now()) -> Optional[icalendar.Event]:
     """
         Return the earliest Grand Prix that hasn't started:
          - From this season if the season has at least one race left

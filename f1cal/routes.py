@@ -127,7 +127,7 @@ def countdown_inky(draw: ImageDraw, epd: EPaperDisplay):
         fill=InkyCol.RED.value
     )
 
-    draw.text([0, 0], anchor="la", text="2026 Formula 1 World Championship", font=F1Wide(18), fill=InkyCol.WHITE.value)
+    draw.text([0, 0], anchor="la", text=f"{next_gp.DTSTART.year} Formula 1 World Championship", font=F1Wide(18), fill=InkyCol.WHITE.value)
 
 
 # Not annotated because it's delegated to from countdown_inky
@@ -169,10 +169,9 @@ def raceweek_inky(draw : ImageDraw, epd: EPaperDisplay):
         text="CE",
         font=font)
     
-    next_gp = schedule.get_next_grand_prix()
+    next_gp_round = schedule.split_session_summary(schedule.get_next_grand_prix()).round
     font = F1Reg(28)
 
-    # TODO: strip "F1: Grand Prix (...)" from the event
-    draw.text([epd.WIDTH / 2, epd.HEIGHT - 8], anchor="mb", text=next_gp.summary, font=font, fill=InkyCol.BLACK.value)
+    draw.text([epd.WIDTH / 2, epd.HEIGHT - 8], anchor="mb", text=next_gp_round, font=font, fill=InkyCol.BLACK.value)
 
     # next_gp.
