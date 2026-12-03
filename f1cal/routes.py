@@ -3,6 +3,7 @@ from bottle import route, default_app
 from datetime import datetime as dt, timezone as tz
 from typing import Final
 from calendar import day_abbr as day_abbrs
+from calendar import day_name as day_names
 
 from .data_sources import schedule
 from .font import F1Reg, F1Bold, F1Wide
@@ -133,38 +134,52 @@ def countdown_inky(draw: ImageDraw, epd: EPaperDisplay):
 @route("/inky/timetable")
 @serve_image_inky
 def session_timetable(draw: ImageDraw, epd: EPaperDisplay):
-    sessions = schedule.get_sessions_for_round()
+    sessions_by_day : dict[int, list] = {}
+    for ev in schedule.get_sessions_for_round():
+        key = ev.DTSTART.day
+        if key not in sessions_by_day:
+            sessions_by_day[key] = []
+        sessions_by_day[key].append(ev)
 
-    text = f"{sessions[0].DTSTART.year} {schedule.split_session_summary(sessions[0]).round}"
+    any_session = next(iter(sessions_by_day.values()))[0]
+    text = f"{any_session.DTSTART.year} {schedule.split_session_summary(any_session).round}"
     title_pt = fit_font(text, draw, F1Wide, epd.WIDTH - 32)
     draw.rectangle([0,0, epd.WIDTH, title_pt + 32], fill=InkyCol.BLACK.value)
 
     draw.text([16,16], text, anchor="lt", font=F1Wide(title_pt), fill=InkyCol.WHITE.value)
 
-
-    font_size = 48
+    font_size = 36
     font_normal = F1Reg(font_size)
     font_bold = F1Bold(font_size)
 
-    # TODO: group by day
-    for i, ev in enumerate(sessions):
-        text = schedule.split_session_summary(ev).session
+    y = title_pt + 48
 
-        font = font_normal
-        fill = InkyCol.BLACK.value
-        if any(c in ev.categories for c in ["Qualifying", "Sprint", "Sprint Qualifying"]):
-            font = font_bold
-        if "Grand Prix" in ev.categories:
-            font = font_bold
-            fill = InkyCol.RED.value
+    for day_num in sessions_by_day.keys():
+        draw.text([16, y], day_names[day_num], font=F1Wide(font_size), fill=InkyCol.BLACK.value)
 
-        draw.text([epd.WIDTH/2 -15, title_pt + 48 + i * font_size * 1.1], text, anchor="rt", font=font, fill=fill)
+        for ev in sessions_by_day[day_num]:
+            text = schedule.split_session_summary(ev).session
 
-        # TODO: convert times to local tz (set from config or get from environment)
-        text = f"{day_abbrs[ev.DTSTART.day]} {ev.DTSTART.hour:2}:{ev.DTSTART.minute:02} Z"
+            font = font_normal
+            fill = InkyCol.BLACK.value
+            if any(c in ev.categories for c in ["Qualifying", "Sprint", "Sprint Qualifying"]):
+                font = font_bold
+            if "Grand Prix" in ev.categories:
+                font = font_bold
+                fill = InkyCol.RED.value
 
-        draw.text([epd.WIDTH/2 +15, title_pt + 48 + i * font_size * 1.1], text, anchor="lt", font=font, fill=fill)
+            draw.text([epd.WIDTH * 0.5, y], text, anchor="la", font=font, fill=fill)
 
+            # TODO: convert times to local tz (set from config or get from environment)
+            text = f"{ev.DTSTART.hour:2}:{ev.DTSTART.minute:02}"
+
+            draw.text([epd.WIDTH - 16, y], text, anchor="ra", font=font, fill=fill)
+
+            y += font_size * 1.1
+
+        y += font_size * 0.4
+
+    draw.text([epd.WIDTH - 8, epd.HEIGHT - 8], "All times UTC", anchor="rb", font=F1Reg(16), fill=InkyCol.BLACK.value)
 
 
 # Not annotated because it's delegated to from countdown_inky
